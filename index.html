@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>顧厝 AI｜長輩的防詐守門員</title>
+<meta name="description" content="第24組 115智慧人機互動期末專題原型：聽電話、看訊息，用燈號和語音提醒長輩可能的詐騙話術。">
+<style>
+:root{
+  --bg:#f3efe6; --card:#fffdf8; --ink:#1f2a2e; --muted:#5d6b70; --line:#ddd5c4;
+  --green:#2e8b57; --yellow:#e0a100; --red:#d0362b; --off:#cfc8b8;
+  --accent:#1d4e5f; --radius:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.5}
+header{padding:20px 16px 8px;text-align:center}
+header h1{margin:0;font-size:28px;letter-spacing:.04em}
+header p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.tabs{display:none;gap:8px;justify-content:center;padding:8px 16px}
+.tabs button{flex:1;max-width:220px;font-size:18px;padding:10px;border-radius:999px;border:2px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,460px) minmax(0,400px);gap:28px;justify-content:center;padding:12px 16px 40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 6px 24px rgba(40,30,10,.06)}
+.panel>h2{margin:0 0 12px;font-size:16px;color:var(--muted);font-weight:600;letter-spacing:.08em}
+/* 長輩端 */
+.light{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
+.bulbs{display:flex;gap:18px;background:#26302f;padding:14px 22px;border-radius:999px}
+.bulb{width:58px;height:58px;border-radius:50%;background:var(--off);opacity:.35;transition:.3s}
+.bulb.on{opacity:1}
+.bulb.g.on{background:var(--green);box-shadow:0 0 24px var(--green)}
+.bulb.y.on{background:var(--yellow);box-shadow:0 0 24px var(--yellow)}
+.bulb.r.on{background:var(--red);box-shadow:0 0 28px var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.say{font-size:30px;font-weight:800;text-align:center;line-height:1.35;min-height:2.7em;margin:6px 0 0}
+.say-zh{font-size:17px;color:var(--muted);text-align:center;margin:0}
+.big{display:block;width:100%;font-size:26px;font-weight:800;padding:18px;border-radius:18px;border:0;cursor:pointer;margin-top:12px}
+.call{background:var(--red);color:#fff}
+.ask{background:var(--accent);color:#fff}
+.ok{background:#e9e3d6;color:var(--ink);font-size:20px;padding:12px}
+.hidden{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.modes button{font-size:20px;padding:14px 8px;border-radius:16px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-weight:700;cursor:pointer}
+.modes button.active{background:var(--accent);color:#fff}
+textarea{width:100%;min-height:110px;font-size:19px;padding:12px;border-radius:14px;border:2px solid var(--line);font-family:inherit;margin-top:12px;resize:vertical}
+.small{font-size:14px;color:var(--muted)}
+.explain{background:#eef4f5;border-left:6px solid var(--accent);border-radius:12px;padding:14px 16px;font-size:20px;margin-top:12px}
+.lesson{background:#fff6dc;border:2px dashed var(--yellow);border-radius:14px;padding:14px 16px;font-size:20px;margin-top:12px}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--muted);font-size:15px}
+.demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.demo button{font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.heard{margin-top:10px;font-size:16px;background:#f7f4ec;border-radius:12px;padding:10px 12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+mark{background:#ffe08a;border-radius:4px;padding:0 2px}
+mark.k{background:#ffb4ac}
+/* 家人端 */
+.log{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.log li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;font-size:17px}
+.log li time{display:block;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:1px 10px;margin-right:6px}
+.tag.y{background:var(--yellow)} .tag.r{background:var(--red)} .tag.b{background:var(--accent)}
+.empty{color:var(--muted);font-size:16px;text-align:center;padding:24px 0}
+.settings label{display:block;font-size:15px;color:var(--muted);margin-top:10px}
+.settings input{width:100%;font-size:17px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-family:inherit}
+.privacy{font-size:14px;color:var(--muted);background:#f7f4ec;border-radius:12px;padding:10px 12px;margin-top:12px}
+.linkbtn{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:14px;padding:0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
+@media (max-width:920px){
+  .tabs{display:flex}
+  main{grid-template-columns:minmax(0,1fr)}
+  main[data-view=elder] #family,main[data-view=family] #elder{display:none}
+  .say{font-size:26px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>顧厝 AI</h1>
+  <p>長輩的防詐守門員｜第 24 組 期末專題原型</p>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-view="elder">👵 長輩端</button>
+  <button role="tab" aria-selected="false" data-view="family">👨‍👩‍👧 家人端</button>
+</nav>
+
+<main data-view="elder">
+<section class="panel" id="elder" aria-label="長輩端">
+  <h2>長輩端（放在電話旁的小音箱／手機）</h2>
+  <div class="light">
+    <div class="bulbs" aria-hidden="true">
+      <div class="bulb g on"></div><div class="bulb y"></div><div class="bulb r"></div>
+    </div>
+    <p class="say" id="say" aria-live="assertive">安心，我佇遮</p>
+    <p class="say-zh" id="sayZh">一切正常，AI 安靜陪著你</p>
+  </div>
+
+  <button class="big call hidden" id="callBtn">📞 打給 <span class="fam">小明</span></button>
+  <button class="big ask" id="askBtn">🤔 這是真的嗎？</button>
+  <div class="explain hidden" id="explain"></div>
+  <div class="lesson hidden" id="lesson"></div>
+  <button class="big ok hidden" id="resetBtn">我知道了，重新開始</button>
+
+  <div class="modes">
+    <button id="micBtn">🎙️ 聽電話</button>
+    <button id="msgBtn">💬 看訊息</button>
+  </div>
+  <p class="small hidden" id="micNote"></p>
+  <div id="msgBox" class="hidden">
+    <textarea id="msgText" placeholder="把 LINE 或簡訊的內容貼在這裡"></textarea>
+    <button class="big ask" id="checkBtn" style="font-size:22px;padding:14px">幫我看這則訊息</button>
+  </div>
+
+  <details open>
+    <summary>示範情境（給評審試用，不用麥克風）</summary>
+    <div class="demo" id="demo"></div>
+    <div class="heard" id="heard" aria-label="AI 聽到的內容">（還沒有內容）</div>
+    <p class="small">黃底＝可疑字眼，紅底＝詐騙劇本的關鍵詞。實際產品只在裝置上判斷，不保存錄音。</p>
+  </details>
+</section>
+
+<section class="panel" id="family" aria-label="家人端">
+  <h2>家人端（在外地的兒女）</h2>
+  <ul class="log" id="log"></ul>
+  <p class="privacy">🔒 家人只會收到一行摘要，<b>不會收到錄音或對話內容</b>。要不要掛電話、要不要匯錢，永遠由長輩自己決定。</p>
+  <div class="settings">
+    <label>長輩的稱呼<input id="elderName" value="媽"></label>
+    <label>家人的稱呼（提醒時會說）<input id="famName" value="小明"></label>
+    <label>家人的電話（長輩按大按鈕會撥這支）<input id="famPhone" inputmode="tel" placeholder="例如 0912345678"></label>
+  </div>
+  <p style="margin-top:12px"><button class="linkbtn" id="clearLog">清除通知紀錄</button></p>
+</section>
+</main>
+
+<footer>原型說明：用話術規則判斷，不使用付費 AI 服務；語音辨識與朗讀使用瀏覽器內建功能（建議用電腦版 Chrome）。<br>真的遇到可疑電話，請撥 165 反詐騙專線。</footer>
+
+<script>
+"use strict";
+// ───── 話術規則 ─────
+// 可疑字眼（黃燈）：分四類
+const SIGNALS = {
+  錢: ["匯款","匯錢","轉帳","匯過去","轉過去","ATM","提款機","提款卡","網路銀行","網銀","領錢","領出來","現金","面交","存摺","印章","遊戲點數","買點數","虛擬貨幣","比特幣","USDT","保證金"],
+  保密: ["不要跟別人說","不要告訴","不能告訴","保密","偵查不公開","不要讓家人知道","不能讓家人知道","不要掛電話","不要掛斷","不能掛"],
+  個資: ["密碼","驗證碼","身分證字號","卡號","帳號","個資","簡訊碼"],
+  急: ["馬上","立刻","今天之內","趕快","來不及","最後機會","不然就"],
+  連結: ["點連結","點這個連結","http","網址","加LINE","加賴","加我LINE","下載APP"]
+};
+// 詐騙劇本（紅燈）
+const SCAMS = [
+  {name:"假檢警", keys:["警察","警官","檢察官","地檢署","法院","刑事局","通緝","洗錢","凍結","監管帳戶","人頭帳戶","涉案","健保卡被盜用","偵查庭","拘票"],
+   explain:"真的警察、檢察官<b>不會用電話叫你匯錢</b>，也沒有「監管帳戶」這種東西。先掛掉，自己打 110 或 165 問。",
+   tip:"自稱警察、說你的帳戶涉案，叫你把錢轉去「監管」。"},
+  {name:"解除分期", keys:["分期","誤設","重複扣款","升級會員","訂單錯誤","批發商","取消扣款","銀行客服","解除設定"],
+   explain:"銀行和網購客服<b>不會叫你去 ATM 或網銀操作</b>來「取消扣款」。看信用卡背面的電話自己打去問。",
+   tip:"說你網購被設成分期、會重複扣款，叫你去 ATM 解除。"},
+  {name:"猜猜我是誰", keys:["猜猜我是誰","猜看看我是誰","我換號碼","換新號碼","我是你兒子","我是你孫子","我是你女兒","聲音怪怪","感冒了","借我","急用","週轉"],
+   explain:"親人換號碼又急著借錢，<b>先用原本的號碼打回去</b>確認，或問一個只有家人知道的問題。",
+   tip:"裝成兒孫說換號碼，接著說急用要借錢。"},
+  {name:"投資詐騙", keys:["飆股","保證獲利","穩賺","老師帶","帶單","投資群組","內線","高報酬","入金","翻倍"],
+   explain:"<b>保證賺錢的投資一定是騙局</b>。不要加陌生的投資群組，也不要下載對方給的 APP。",
+   tip:"拉你進投資群組，說老師帶單保證獲利，叫你入金。"},
+  {name:"假中獎／包裹", keys:["中獎","包裹","補繳","關稅","運費","領獎","退稅","得獎"],
+   explain:"要你<b>先付錢才能領</b>的獎品或包裹都是假的。不要點簡訊裡的連結。",
+   tip:"說你中獎或包裹卡住，要先付一筆錢或點連結。"},
+  {name:"假交友", keys:["寶貝","親愛的","軍醫","維和部隊","海外工程師","禮物卡在海關","要寄禮物"],
+   explain:"沒見過面的網友<b>開口要錢或叫你付費領禮物</b>，就是詐騙。",
+   tip:"網路上認識的人很快說愛你，接著要錢或要你付海關費。"}
+];
+
+function analyze(text){
+  const t = text.replace(/\s+/g,"");
+  const signalHits = {}, scamHits = [];
+  for (const [cat, words] of Object.entries(SIGNALS)) {
+    const hit = words.filter(w => t.toLowerCase().includes(w.toLowerCase()));
+    if (hit.length) signalHits[cat] = hit;
+  }
+  for (const s of SCAMS) {
+    const hit = s.keys.filter(k => t.includes(k));
+    if (hit.length) scamHits.push({scam:s, hit});
+  }
+  scamHits.sort((a,b)=>b.hit.length-a.hit.length);
+  const cats = Object.keys(signalHits).length;
+  const top = scamHits[0];
+  let level = "green";
+  if (top && (cats >= 1 || top.hit.length >= 3)) level = "red";
+  else if (cats >= 1 || top) level = "yellow";
+  const allSignal = Object.values(signalHits).flat();
+  const allKey = scamHits.flatMap(x=>x.hit);
+  return {level, scam: level==="red" ? top.scam : null, firstSignal: allSignal[0] || allKey[0] || "", signalWords: allSignal, keyWords: allKey};
+}
+
+// ───── 狀態 ─────
+const $ = id => document.getElementById(id);
+const st = {level:"green", scam:null, channel:"電話", text:"", logged:{}, lastSpoken:""};
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const names = () => ({elder: $("elderName").value.trim() || "媽", fam: $("famName").value.trim() || "家人"});
+
+// ───── 長輩端畫面 ─────
+function setLight(level){
+  document.querySelectorAll(".bulb").forEach(b=>b.classList.remove("on"));
+  document.querySelector(".bulb." + {green:"g",yellow:"y",red:"r"}[level]).classList.add("on");
+}
+function speak(zh){
+  if (!("speechSynthesis" in window) || zh === st.lastSpoken) return;
+  st.lastSpoken = zh;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(zh);
+  u.lang = "zh-TW"; u.rate = 0.85;
+  const v = speechSynthesis.getVoices().find(v => v.lang === "zh-TW");
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function render(r){
+  const {fam} = names();
+  setLight(r.level);
+  $("callBtn").classList.toggle("hidden", r.level !== "red");
+  if (r.level === "green") {
+    $("say").textContent = "安心，我佇遮";
+    $("sayZh").textContent = "一切正常，AI 安靜陪著你";
+  } else if (r.level === "yellow") {
+    $("say").textContent = `伊咧講「${r.firstSignal}」，欲先問${fam}無？`;
+    $("sayZh").textContent = `對方提到「${r.firstSignal}」，要不要先問問${fam}？`;
+    speak($("sayZh").textContent);
+  } else {
+    $("say").textContent = `這真像詐騙！莫匯錢，先敲予${fam}。`;
+    $("sayZh").textContent = `很像「${r.scam.name}」詐騙。先不要匯錢，先打給${fam}。`;
+    speak(`注意，這很像${r.scam.name}詐騙。先不要匯錢，先打給${fam}。`);
+  }
+  // 升級時通知家人（同一段只通知一次、只通知最高等級）
+  if (r.level !== "green") {
+    const key = r.level + (r.scam ? r.scam.name : "");
+    if (!st.logged[key] && !(r.level === "yellow" && st.logged.red)) {
+      st.logged[key] = true; if (r.level === "red") st.logged.red = true;
+      addLog({level:r.level, scam:r.scam && r.scam.name, channel:st.channel});
+    }
+  }
+}
+function showHeard(text, r){
+  if (!text) { $("heard").textContent = "（還沒有內容）"; return; }
+  const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let html = esc(text);
+  const mk = (words, cls) => [...new Set(words)].sort((a,b)=>b.length-a.length).forEach(w=>{
+    html = html.split(esc(w)).join(`\u0000${cls}\u0001${esc(w)}\u0002`);
+  });
+  mk(r.keyWords, "k"); mk(r.signalWords, "s");
+  html = html.replace(/\u0000(k|s)\u0001/g, (_,c)=>`<mark class="${c==="k"?"k":""}">`).replace(/\u0002/g,"</mark>");
+  $("heard").innerHTML = html;
+  $("heard").scrollTop = $("heard").scrollHeight;
+}
+function evaluate(text){
+  st.text = text;
+  const r = analyze(text);
+  st.level = r.level; st.scam = r.scam;
+  showHeard(text, r);
+  render(r);
+  return r;
+}
+function resetAll(){
+  stopDemo(); stopMic();
+  st.text = ""; st.logged = {}; st.lastSpoken = ""; st.level = "green"; st.scam = null;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  ["explain","lesson","resetBtn"].forEach(id=>$(id).classList.add("hidden"));
+  showHeard("", null);
+  render({level:"green"});
+}
+function endSession(){
+  if (st.level === "red" && st.scam) {
+    $("lesson").innerHTML = `📒 今仔日幫你擋一通，伊用的招是「<b>${st.scam.name}</b>」：${st.scam.tip}`;
+    $("lesson").classList.remove("hidden");
+  }
+  $("resetBtn").classList.remove("hidden");
+}
+
+$("askBtn").onclick = () => {
+  const box = $("explain");
+  if (!st.text) box.innerHTML = "目前沒有聽到可疑的內容。有人打電話或傳訊息來時，我會幫你注意。";
+  else if (st.level === "red") box.innerHTML = `這<b>很可能是假的</b>（${st.scam.name}）。${st.scam.explain}`;
+  else if (st.level === "yellow") box.innerHTML = `還不能確定。對方提到「${analyze(st.text).firstSignal}」——只要講到錢、密碼或叫你保密，都先停一下，問問${names().fam}再決定。`;
+  else box.innerHTML = "目前聽起來是正常的對話，沒有要錢、要密碼或叫你保密。";
+  box.classList.remove("hidden");
+  speak(box.textContent);
+};
+$("callBtn").onclick = () => {
+  const {elder} = names();
+  addLog({level:"call", text:`${elder}按了「打給你」，請盡快回電。`});
+  const tel = $("famPhone").value.replace(/[^\d+]/g,"");
+  if (tel) location.href = "tel:" + tel;
+  else { $("explain").innerHTML = `已經通知${names().fam}了。（家人端還沒填電話，所以這次沒有撥出去。）`; $("explain").classList.remove("hidden"); }
+};
+$("resetBtn").onclick = resetAll;
+
+// ───── 看訊息 ─────
+$("msgBtn").onclick = () => {
+  stopMic(); stopDemo();
+  $("msgBtn").classList.toggle("active");
+  $("msgBox").classList.toggle("hidden");
+};
+$("checkBtn").onclick = () => {
+  const text = $("msgText").value.trim();
+  if (!text) return;
+  st.logged = {}; st.lastSpoken = ""; st.channel = "訊息";
+  $("explain").classList.add("hidden"); $("lesson").classList.add("hidden");
+  evaluate(text); endSession();
+  document.querySelector(".light").scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+// ───── 聽電話（瀏覽器語音辨識）─────
+let rec = null, micOn = false;
+function stopMic(){ if (rec && micOn) { micOn = false; rec.stop(); } $("micBtn").classList.remove("active"); $("micBtn").textContent = "🎙️ 聽電話"; }
+$("micBtn").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const note = $("micNote");
+  if (!SR) { note.textContent = "這個瀏覽器不支援語音辨識，請改用電腦版 Chrome，或用下方的示範情境。"; note.classList.remove("hidden"); return; }
+  if (micOn) { stopMic(); endSession(); return; }
+  resetAll(); st.channel = "電話";
+  $("msgBox").classList.add("hidden"); $("msgBtn").classList.remove("active");
+  rec = new SR(); rec.lang = "zh-TW"; rec.continuous = true; rec.interimResults = true;
+  let finalText = "";
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + "\n";
+      else interim += e.results[i][0].transcript;
+    }
+    evaluate(finalText + interim);
+  };
+  rec.onerror = e => { note.textContent = e.error === "not-allowed" ? "沒有拿到麥克風權限，請在網址列允許麥克風。" : "語音辨識出了問題：" + e.error; note.classList.remove("hidden"); };
+  rec.onend = () => { if (micOn) rec.start(); };
+  micOn = true; rec.start();
+  $("micBtn").classList.add("active"); $("micBtn").textContent = "⏹️ 掛斷／停止";
+  note.textContent = "正在聽……把手機放在電話旁邊（開擴音），或直接對著麥克風說話。"; note.classList.remove("hidden");
+};
+
+// ───── 示範情境 ─────
+const DEMOS = [
+  {name:"假檢警來電", lines:["您好，這裡是台北地檢署，我是陳檢察官。","您的帳戶被歹徒拿去當人頭帳戶，涉及洗錢案。","現在要凍結您的帳戶，偵查不公開，不要跟別人說。","請您馬上去 ATM，把錢轉到法院的監管帳戶。"]},
+  {name:"猜猜我是誰", lines:["阿嬤，猜猜我是誰？","我是你孫子啦，我換號碼了，先存起來。","我最近週轉不過來，有急用。","可以先借我五萬嗎？今天之內要匯款。"]},
+  {name:"解除分期", lines:["您好，這裡是購物網站客服。","您上次的訂單被誤設成分期付款，每個月會重複扣款。","等一下會有銀行客服打給您，教您解除設定。","請到 ATM 照我們說的按，就可以取消扣款。"]},
+  {name:"投資群組訊息", channel:"訊息", lines:["王老師帶單，飆股每天穩賺！","保證獲利 30%，名額有限。","點連結加入投資群組，現在入金送紅利。"]},
+  {name:"正常：孫子問候", lines:["阿嬤，我週末要回去吃飯喔。","你有沒有要我幫你買什麼？","好，那我禮拜六中午到，掰掰。"]}
+];
+let demoTimer = null;
+function stopDemo(){ clearTimeout(demoTimer); demoTimer = null; }
+DEMOS.forEach(d=>{
+  const b = document.createElement("button");
+  b.textContent = (d.channel === "訊息" ? "💬 " : "📞 ") + d.name;
+  b.onclick = () => {
+    resetAll(); st.channel = d.channel || "電話";
+    let i = 0, acc = "";
+    const step = () => {
+      acc += "對方：" + d.lines[i] + "\n";
+      evaluate(acc);
+      i++;
+      if (i < d.lines.length) demoTimer = setTimeout(step, 2200);
+      else demoTimer = setTimeout(endSession, 1200);
+    };
+    step();
+  };
+  $("demo").appendChild(b);
+});
+
+// ───── 家人端 ─────
+function addLog(entry){
+  const log = LS.get("guchu-log", []);
+  log.unshift({...entry, t: Date.now()});
+  LS.set("guchu-log", log.slice(0, 30));
+  renderLog();
+}
+function renderLog(){
+  const log = LS.get("guchu-log", []);
+  const ul = $("log"); ul.textContent = "";
+  if (!log.length) { const p = document.createElement("li"); p.className = "empty"; p.style.border = "0"; p.style.background = "none"; p.textContent = "目前沒有通知。平安就是好消息。"; ul.appendChild(p); return; }
+  const {elder} = names();
+  for (const e of log) {
+    const li = document.createElement("li");
+    const tm = document.createElement("time");
+    tm.textContent = new Date(e.t).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+    const tag = document.createElement("span");
+    const msg = document.createElement("span");
+    if (e.level === "red") { tag.className = "tag r"; tag.textContent = "紅燈"; msg.textContent = `${elder}剛剛接到一${e.channel==="訊息"?"則":"通"}疑似「${e.scam}」的${e.channel}，AI 已經提醒。`; }
+    else if (e.level === "yellow") { tag.className = "tag y"; tag.textContent = "黃燈"; msg.textContent = `${elder}的${e.channel}裡出現可疑字眼，AI 已輕聲提醒。`; }
+    else { tag.className = "tag b"; tag.textContent = "求助"; msg.textContent = e.text; }
+    li.append(tm, tag, msg);
+    ul.appendChild(li);
+  }
+}
+$("clearLog").onclick = () => { LS.set("guchu-log", []); renderLog(); };
+// 設定
+["elderName","famName","famPhone"].forEach(id=>{
+  const saved = LS.get("guchu-" + id, null);
+  if (saved !== null) $(id).value = saved;
+  $(id).addEventListener("input", () => { LS.set("guchu-" + id, $(id).value); document.querySelectorAll(".fam").forEach(s=>s.textContent = names().fam); renderLog(); });
+});
+document.querySelectorAll(".fam").forEach(s=>s.textContent = names().fam);
+// 開兩個分頁時，家人端也會即時更新
+window.addEventListener("storage", e => { if (e.key === "guchu-log") renderLog(); });
+// 手機上切換長輩端／家人端
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick = () => {
+  document.querySelector("main").dataset.view = b.dataset.view;
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected", x === b));
+});
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+renderLog();
+</script>
+</body>
+</html>
